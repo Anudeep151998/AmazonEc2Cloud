@@ -1,0 +1,18 @@
+# Virtual environment
+venv/
+
+# Python bytecode
+*.pyc
+__pycache__/
+
+# SQLite database
+db.sqlite3
+
+# Environment variables
+*.env
+
+# Django static files
+staticfiles/
+
+# VS Code settings (optional)
+.vscode/

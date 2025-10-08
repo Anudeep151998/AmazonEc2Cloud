@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ post.title }} - My Blog</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f6fa; margin: 0; padding: 0; transition: background 0.3s, color 0.3s; }
+    nav { background: #6c63ff; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    nav a, nav button { color: white; text-decoration: none; margin-left: 15px; font-weight: bold; transition: 0.3s; }
+    nav a:hover, nav button:hover { text-decoration: underline; color: #ffeb3b; }
+    .container { max-width: 900px; margin: 40px auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); transition: background 0.3s, color 0.3s; }
+    .pinned { background: #fffae6; border-left: 5px solid #ffcc00; padding: 12px; margin-bottom: 20px; font-weight: bold; font-size: 14px; border-radius: 5px; }
+    h1 { margin-bottom: 10px; font-size: 28px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 20px; }
+    .category { display: inline-block; background: #6c63ff; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; }
+    .content { font-size: 16px; line-height: 1.7; margin-bottom: 20px; white-space: pre-wrap; }
+    .actions { margin-bottom: 30px; }
+    .actions button { display: inline-block; background: #6c63ff; color: #fff; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; margin-right: 10px; cursor: pointer; transition: 0.3s; }
+    .actions button:hover { background: #574fd6; }
+    .comments { margin-top: 40px; }
+    .comment { border-top: 1px solid #eee; padding: 15px 0; border-radius: 8px; background: #f9f9f9; margin-bottom: 15px; transition: background 0.3s, color 0.3s; }
+    .comment-author { font-weight: bold; color: #333; }
+    .comment-text { margin-top: 5px; font-size: 14px; }
+    .comment-meta { color: #888; font-size: 12px; margin-top: 5px; }
+    form textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ccc; resize: vertical; font-size: 14px; margin-bottom: 10px; background: inherit; color: inherit; transition: background 0.3s, color 0.3s; }
+    form button { background: #6c63ff; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+    form button:hover { background: #574fd6; }
+
+    /* Dark Mode Styles */
+    body.dark-mode { background: #121212; color: #e0e0e0; }
+    body.dark-mode .container { background: #1e1e1e; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    body.dark-mode nav { background: #3333aa; }
+    body.dark-mode .category { background: #8888ff; color: #fff; }
+    body.dark-mode .actions button { background: #3333aa; color: #fff; }
+    body.dark-mode .actions button:hover { background: #5555dd; }
+    body.dark-mode .comment { background: #2c2c2c; border-top: 1px solid #555; }
+</style>
+</head>
+<body>
+<nav>
+    <div><a href="{% url 'post_list' %}">My Blog</a></div>
+    <div>
+        {% if user.is_authenticated %}
+            <a href="{% url 'post_create' %}">Create Post</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a>
+            <a href="{% url 'signup' %}">Signup</a>
+        {% endif %}
+        <button id="darkmode-toggle">🌓 Dark Mode</button>
+    </div>
+</nav>
+
+<div class="container">
+    {% if post.pinned %}<div class="pinned">📌 Pinned Post</div>{% endif %}
+    <h1>{{ post.title }}</h1>
+    <div class="meta">
+        By {{ post.author }} | {{ post.created_at|date:"M d, Y" }}
+        {% if post.category %} | <span class="category">{{ post.category.name }}</span>{% endif %}
+    </div>
+    <div class="content">{{ post.content|linebreaks }}</div>
+
+    <div class="actions">
+        <button id="like-btn">👍 Like (<span id="likes-count">{{ likes }}</span>)</button>
+        <button id="dislike-btn">👎 Dislike (<span id="dislikes-count">{{ dislikes }}</span>)</button>
+    </div>
+
+    <div class="comments">
+        <h2>Comments ({{ comments.count }})</h2>
+        {% for comment in comments %}
+        <div class="comment">
+            <div class="comment-author">{{ comment.author }}</div>
+            <div class="comment-text">{{ comment.text }}</div>
+            <div class="comment-meta">{{ comment.created_at|date:"M d, Y H:i" }}</div>
+        </div>
+        {% empty %}
+        <p>No comments yet. Be the first to comment!</p>
+        {% endfor %}
+
+        {% if user.is_authenticated %}
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.text }}
+            <button type="submit">Add Comment</button>
+        </form>
+        {% else %}
+        <p><a href="{% url 'login' %}">Login</a> to add a comment.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const likeBtn = document.getElementById("like-btn");
+    const dislikeBtn = document.getElementById("dislike-btn");
+    const likesCount = document.getElementById("likes-count");
+    const dislikesCount = document.getElementById("dislikes-count");
+    const darkToggle = document.getElementById("darkmode-toggle");
+
+    // Like/Dislike AJAX
+    function sendAction(action) {
+        fetch("{% url 'like_dislike_post' post.pk 'dummy' %}".replace('dummy', action), {
+            method: 'GET',
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
+        .then(res => res.json())
+        .then(data => {
+            likesCount.textContent = data.likes;
+            dislikesCount.textContent = data.dislikes;
+        });
+    }
+    likeBtn.addEventListener('click', e => { e.preventDefault(); sendAction('like'); });
+    dislikeBtn.addEventListener('click', e => { e.preventDefault(); sendAction('dislike'); });
+
+    // Dark Mode Toggle
+    if(localStorage.getItem('darkmode') === 'true') document.body.classList.add('dark-mode');
+    darkToggle.addEventListener('click', function(){
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkmode', document.body.classList.contains('dark-mode'));
+    });
+});
+</script>
+</body>
+</html>

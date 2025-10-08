@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Blog</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f9f9f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        /* Navbar */
+        nav {
+            background: #6c63ff;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav .logo a {
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+        }
+        nav .logo a:hover {
+            text-decoration: underline;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: bold;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        /* Container */
+        .container {
+            width: 70%;
+            margin: 20px auto;
+            background: #fff;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            border-radius: 10px;
+            flex-grow: 1;
+        }
+        .about {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #eef;
+            border-radius: 8px;
+        }
+        .post {
+            border-bottom: 1px solid #ddd;
+            padding: 15px 0;
+        }
+        .post h2 {
+            margin: 0;
+        }
+        a {
+            color: #6c63ff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        /* Footer */
+        footer {
+            background: #6c63ff;
+            color: #fff;
+            text-align: center;
+            padding: 15px 10px;
+            margin-top: auto;
+        }
+        footer p {
+            margin: 8px 0;
+        }
+        .social-icons {
+            margin-top: 8px;
+        }
+        .social-icons a {
+            color: white;
+            margin: 0 8px;
+            font-size: 15px;
+            text-decoration: none;
+        }
+        .social-icons a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav>
+        <div class="logo">
+            <a href="{% url 'post_list' %}">My Blog</a>
+        </div>
+        <div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'post_create' %}">Create Post</a>
+                <a href="{% url 'logout' %}">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="container">
+        <div class="about">
+            <h2>About My Blog</h2>
+            <p>
+                Welcome to <b>My Blog</b> 🌟 — a place where ideas are shared, stories are told, and voices are heard.  
+                Join our community, create posts, and inspire others with your thoughts!
+            </p>
+        </div>
+
+        <h2>Recent Posts</h2>
+        {% for post in posts %}
+            <div class="post">
+                <h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
+                <p>{{ post.content|truncatechars:150 }}</p>
+                <small>✍️ By {{ post.author }} on {{ post.created_at|date:"F j, Y" }}</small>
+            </div>
+        {% empty %}
+            <p>No posts yet. Be the first to <a href="{% url 'signup' %}">sign up</a> and share your thoughts!</p>
+        {% endfor %}
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>✨ Share your story. Inspire the world. ✨</p>
+        <div class="social-icons">
+            <a href="#">🌐 Facebook</a>
+            <a href="#">🐦 Twitter</a>
+            <a href="#">💼 LinkedIn</a>
+        </div>
+    </footer>
+</body>
+</html>
